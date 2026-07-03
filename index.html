@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>SSC PYQ Portal Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#07090F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SSC PYQ Pro">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- Icons (installed app icon on Android / homescreen icon on iOS) -->
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{--bg:#07090F;--bg2:#0F1623;--bg3:#1A2236;--text:#F1F5F9;--text2:#64748B;--gold:#F59E0B;--gold2:#F97316;--green:#10B981;--red:#EF4444;--blue:#3B82F6;--purple:#8B5CF6;}
+body{background:var(--bg);font-family:'Poppins',sans-serif;overflow-x:hidden;transition:background 0.3s,color 0.3s;}
+body.light{--bg:#F1F5F9;--bg2:#FFFFFF;--bg3:#E2E8F0;--text:#0F172A;--text2:#475569;--gold:#D97706;--gold2:#EA580C;}
+::-webkit-scrollbar{display:none;}
+.app{max-width:430px;margin:0 auto;min-height:100vh;position:relative;}
+@keyframes popIn{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+.screen{animation:fadeIn 0.3s ease;}
+.hidden{display:none!important;}
+input{font-family:'Poppins',sans-serif;}
+button{font-family:'Poppins',sans-serif;}
+.timer-warning{color:var(--red)!important;animation:pulse 1s infinite;}
+.floating-btn{position:fixed;bottom:90px;right:20px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;color:#000;font-size:24px;cursor:pointer;box-shadow:0 8px 24px rgba(245,158,11,0.4);z-index:50;transition:transform 0.2s;}
+.floating-btn:hover{transform:scale(1.1);}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--bg2);color:var(--text);padding:12px 24px;border-radius:16px;border:1px solid var(--bg3);z-index:999;font-weight:600;font-size:14px;box-shadow:0 8px 32px rgba(0,0,0,0.3);animation:fadeIn 0.3s;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- SPLASH -->
+<div id="splash" style="position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity 0.5s;">
+  <div style="animation:popIn 0.7s cubic-bezier(.34,1.56,.64,1) forwards;margin-bottom:24px;">
+    <div style="width:100px;height:100px;border-radius:28px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:48px;box-shadow:0 0 60px var(--gold)66;">📚</div>
+  </div>
+  <div style="font-family:'Playfair Display',serif;font-size:30px;font-weight:800;color:var(--text);">SSC PYQ Pro</div>
+  <div style="color:var(--gold);font-size:11px;margin-top:4px;letter-spacing:4px;text-transform:uppercase;font-weight:700;">2025 Series • Ultimate</div>
+  <div style="color:var(--text2);font-size:12px;margin-top:6px;">CGL · CHSL · MTS · CPO</div>
+  <div style="margin-top:40px;display:flex;gap:8px;">
+    <div style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:bounce 1s 0s infinite;"></div>
+    <div style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:bounce 1s 0.2s infinite;"></div>
+    <div style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:bounce 1s 0.4s infinite;"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="hidden" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--bg2);color:var(--text);padding:12px 24px;border-radius:16px;border:1px solid var(--bg3);z-index:999;font-weight:600;font-size:14px;box-shadow:0 8px 32px rgba(0,0,0,0.3);max-width:90%;"></div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="hidden screen" style="min-height:100vh;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;">
+  <div style="font-size:48px;margin-bottom:8px;">📚</div>
+  <div style="font-family:'Playfair Display',serif;font-size:32px;font-weight:800;color:var(--gold);">SSC PYQ Pro</div>
+  <div style="color:var(--text2);font-size:11px;letter-spacing:4px;text-transform:uppercase;margin-bottom:32px;">2025 All Series Portal</div>
+  
+  <!-- Google Sign-in -->
+  <button onclick="googleSignIn()" style="width:100%;max-width:380px;padding:12px;border-radius:14px;border:1px solid var(--bg3);background:var(--bg2);color:var(--text);font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;">
+    <span style="font-size:20px;">G</span> Continue with Google
+  </button>
+  
+  <div style="color:var(--text2);font-size:12px;margin-bottom:16px;">or</div>
+  
+  <div style="width:100%;max-width:380px;background:var(--bg2);border-radius:24px;padding:28px;border:1px solid var(--bg3);box-shadow:0 24px 80px #000a;">
+    <div style="display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:24px;">
+      <button onclick="setLoginTab('login')" id="tabLogin" style="flex:1;padding:10px 0;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:14px;background:var(--gold);color:#000;transition:all 0.2s;">Login</button>
+      <button onclick="setLoginTab('signup')" id="tabSignup" style="flex:1;padding:10px 0;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:14px;background:transparent;color:var(--text2);transition:all 0.2s;">Sign Up</button>
+    </div>
+    <div id="nameField" class="hidden">
+      <div style="color:var(--text2);font-size:11px;margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Full Name</div>
+      <div style="display:flex;align-items:center;background:var(--bg);border-radius:12px;border:1px solid var(--bg3);padding:0 14px;gap:10px;margin-bottom:16px;">
+        <span>👤</span><input id="nameInput" type="text" placeholder="Arian Kumar" style="flex:1;background:transparent;border:none;outline:none;color:var(--text);padding:13px 0;font-size:15px;"/>
+      </div>
+    </div>
+    <div style="color:var(--text2);font-size:11px;margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Email</div>
+    <div style="display:flex;align-items:center;background:var(--bg);border-radius:12px;border:1px solid var(--bg3);padding:0 14px;gap:10px;margin-bottom:16px;">
+      <span>📧</span><input id="emailInput" type="email" placeholder="student@email.com" style="flex:1;background:transparent;border:none;outline:none;color:var(--text);padding:13px 0;font-size:15px;"/>
+    </div>
+    <div style="color:var(--text2);font-size:11px;margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Password</div>
+    <div style="display:flex;align-items:center;background:var(--bg);border-radius:12px;border:1px solid var(--bg3);padding:0 14px;gap:10px;margin-bottom:16px;">
+      <span>🔒</span><input id="passInput" type="password" placeholder="••••••••" style="flex:1;background:transparent;border:none;outline:none;color:var(--text);padding:13px 0;font-size:15px;"/>
+    </div>
+    <div id="loginError" style="color:var(--red);font-size:13px;margin-bottom:12px;text-align:center;display:none;"></div>
+    <button onclick="doLogin()" style="width:100%;padding:14px 0;border-radius:14px;border:none;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#000;font-weight:800;font-size:16px;cursor:pointer;">Login →</button>
+    <div style="text-align:center;margin-top:14px;color:var(--text2);font-size:11px;">Or use demo: test@test.com / password123</div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="homeScreen" class="hidden screen" style="background:var(--bg);min-height:100vh;padding-bottom:80px;overflow-y:auto;">
+  <!-- Header -->
+  <div style="background:linear-gradient(160deg,#0D1526 0%,var(--bg) 100%);padding:50px 20px 0;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,var(--gold)22,transparent 70%);pointer-events:none;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div id="greetingText" style="font-size:13px;color:var(--text2);margin-bottom:2px;">Good Morning 👋</div>
+        <div id="userName" style="font-family:'Playfair Display',serif;font-size:22px;font-weight:800;color:var(--text);margin-bottom:20px;">Student</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="toggleDarkMode()" style="background:var(--bg2);border:1px solid var(--bg3);border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;color:var(--text);">🌓</button>
+        <button onclick="syncData()" style="background:var(--bg2);border:1px solid var(--bg3);border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;color:var(--text);">🔄</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div style="display:flex;gap:10px;margin-bottom:24px;">
+      <div style="flex:1;background:var(--bg2);border-radius:14px;padding:12px 8px;text-align:center;border:1px solid var(--bg3);"><div style="font-size:20px;">📄</div><div id="statPapers" style="font-family:'Playfair Display',serif;font-size:20px;font-weight:800;color:var(--gold);">0</div><div style="font-size:10px;color:var(--text2);font-weight:600;">Papers</div></div>
+      <div style="flex:1;background:var(--bg2);border-radius:14px;padding:12px 8px;text-align:center;border:1px solid var(--bg3);"><div style="font-size:20px;">✅</div><div id="statSolved" style="font-family:'Playfair Display',serif;font-size:20px;font-weight:800;color:var(--green);">0</div><div style="font-size:10px;color:var(--text2);font-weight:600;">Solved</div></div>
+      <div style="flex:1;background:var(--bg2);border-radius:14px;padding:12px 8px;text-align:center;border:1px solid var(--bg3);"><div style="font-size:20px;">⭐</div><div id="statBookmarks" style="font-family:'Playfair Display',serif;font-size:20px;font-weight:800;color:var(--gold);">0</div><div style="font-size:10px;color:var(--text2);font-weight:600;">Bookmarks</div></div>
+    </div>
+  </div>
+
+  <div style="padding:0 20px;">
+    <!-- Exam Grid -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><span style="font-size:20px;">🎯</span><div><div style="font-family:'Playfair Display',serif;color:var(--text);font-weight:700;font-size:17px;">SSC Exams</div><div style="color:var(--text2);font-size:11px;">Choose your exam</div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;">
+      <button onclick="showExam('cgl')" style="background:var(--bg2);border:1px solid var(--gold)44;border-radius:18px;padding:18px 14px;text-align:left;cursor:pointer;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:8px;right:8px;background:var(--red);color:#fff;font-size:8px;font-weight:800;padding:2px 6px;border-radius:8px;">2025 ✦</div>
+        <div style="font-size:28px;margin-bottom:8px;">🎓</div>
+        <div style="color:var(--gold);font-weight:800;font-size:18px;font-family:'Playfair Display',serif;">CGL</div>
+        <div style="color:var(--text2);font-size:11px;margin-top:2px;">Combined Graduate Level</div>
+      </button>
+      <button onclick="showExam('chsl')" style="background:var(--bg2);border:1px solid var(--blue)44;border-radius:18px;padding:18px 14px;text-align:left;cursor:pointer;position:relative;overflow:hidden;">
+        <div style="font-size:28px;margin-bottom:8px;">📋</div>
+        <div style="color:var(--blue);font-weight:800;font-size:18px;font-family:'Playfair Display',serif;">CHSL</div>
+        <div style="color:var(--text2);font-size:11px;margin-top:2px;">Combined Higher Secondary</div>
+      </button>
+      <button onclick="showExam('mts')" style="background:var(--bg2);border:1px solid var(--green)44;border-radius:18px;padding:18px 14px;text-align:left;cursor:pointer;position:relative;overflow:hidden;">
+        <div style="font-size:28px;margin-bottom:8px;">🛠️</div>
+        <div style="color:var(--green);font-weight:800;font-size:18px;font-family:'Playfair Display',serif;">MTS</div>
+        <div style="color:var(--text2);font-size:11px;margin-top:2px;">Multi Tasking Staff</div>
+      </button>
+      <button onclick="showExam('cpo')" style="background:var(--bg2);border:1px solid var(--purple)44;border-radius:18px;padding:18px 14px;text-align:left;cursor:pointer;position:relative;overflow:hidden;">
+        <div style="font-size:28px;margin-bottom:8px;">🚔</div>
+        <div style="color:var(--purple);font-weight:800;font-size:18px;font-family:'Playfair Display',serif;">CPO</div>
+        <div style="color:var(--text2);font-size:11px;margin-top:2px;">Central Police Organisation</div>
+      </button>
+    </div>
+
+    <!-- All Papers -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><span style="font-size:20px;">📚</span><div><div style="font-family:'Playfair Display',serif;color:var(--text);font-weight:700;font-size:17px;">All PYQ Papers</div><div style="color:var(--text2);font-size:11px;">Complete archive</div></div></div>
+    <div id="allPapers"></div>
+  </div>
+</div>
+
+<!-- EXAM DETAIL -->
+<div id="examScreen" class="hidden screen" style="background:var(--bg);min-height:100vh;padding-bottom:80px;">
+  <div id="examHeader" style="background:linear-gradient(160deg,#0D1526,var(--bg));padding:50px 20px 24px;position:relative;overflow:hidden;">
+    <button onclick="goHome()" style="background:var(--bg2);border:1px solid var(--bg3);color:var(--text);padding:8px 16px;border-radius:20px;font-size:13px;cursor:pointer;margin-bottom:20px;font-weight:600;">← Back</button>
+    <div id="examTitle"></div>
+  </div>
+  <div style="padding:0 20px;" id="examPapers"></div>
+</div>
+
+<!-- PRACTICE -->
+<div id="practiceScreen" class="hidden screen" style="background:var(--bg);min-height:100vh;">
+  <div style="background:linear-gradient(160deg,#0D1526,var(--bg));padding:50px 20px 24px;">
+    <button onclick="goHome()" style="background:var(--bg2);border:1px solid var(--bg3);color:var(--text);padding:8px 16px;border-radius:20px;font-size:13px;cursor:pointer;margin-bottom:20px;font-weight:600;">← Back</button>
+    <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+      <div id="qCounter" style="color:var(--text2);font-size:13px;">Q 1/5</div>
+      <div style="display:flex;gap:16px;">
+        <div id="timerDisplay" style="color:var(--text2);font-weight:700;">⏱️ 00:00</div>
+        <div id="scoreDisplay" style="color:var(--gold);font-weight:700;">Score: 0</div>
+      </div>
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;height:6px;overflow:hidden;">
+      <div id="progressBar" style="width:0%;background:linear-gradient(90deg,var(--gold),var(--gold2));height:100%;transition:width 0.4s;"></div>
+    </div>
+  </div>
+  <div style="padding:20px;" id="practiceContent"></div>
+</div>
+
+<!-- RESULT -->
+<div id="resultScreen" class="hidden screen" style="background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;">
+  <div id="resultEmoji" style="font-size:64px;margin-bottom:16px;">🏆</div>
+  <div style="font-family:'Playfair Display',serif;font-size:30px;font-weight:800;color:var(--text);">Quiz Done!</div>
+  <div id="resultPaper" style="color:var(--text2);margin-bottom:24px;font-size:14px;margin-top:4px;"></div>
+  <div style="background:var(--bg2);border-radius:24px;padding:28px;width:100%;max-width:340px;border:1px solid var(--bg3);text-align:center;">
+    <div id="resultPct" style="font-family:'Playfair Display',serif;font-size:60px;font-weight:800;"></div>
+    <div id="resultScore" style="color:var(--text2);margin-bottom:20px;"></div>
+    <div id="resultGrid" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;"></div>
+    <div style="margin-top:20px;display:flex;gap:10px;justify-content:center;">
+      <button onclick="reviewAnswers()" style="padding:10px 20px;border-radius:12px;border:1px solid var(--bg3);background:var(--bg);color:var(--text);font-weight:600;cursor:pointer;font-size:13px;">📖 Review</button>
+      <button onclick="shareResult()" style="padding:10px 20px;border-radius:12px;border:1px solid var(--bg3);background:var(--bg);color:var(--text);font-weight:600;cursor:pointer;font-size:13px;">📤 Share</button>
+    </div>
+  </div>
+  <button onclick="goHome()" style="margin-top:24px;padding:14px 40px;border-radius:16px;border:none;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#000;font-weight:800;font-size:16px;cursor:pointer;">Back to Papers</button>
+</div>
+
+<!-- BOOKMARKS -->
+<div id="bookmarkScreen" class="hidden screen" style="background:var(--bg);min-height:100vh;padding-bottom:80px;">
+  <div style="background:linear-gradient(160deg,#0D1526,var(--bg));padding:50px 20px 24px;">
+    <button onclick="goHome()" style="background:var(--bg2);border:1px solid var(--bg3);color:var(--text);padding:8px 16px;border-radius:20px;font-size:13px;cursor:pointer;margin-bottom:20px;font-weight:600;">← Back</button>
+    <div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:800;color:var(--text);">⭐ Bookmarks</div>
+    <div style="color:var(--text2);font-size:13px;">Saved papers for quick access</div>
+  </div>
+  <div style="padding:20px;" id="bookmarkList"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div id="bottomNav" style="position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg2);border-top:1px solid var(--bg3);display:flex;padding:10px 0 16px;z-index:100;">
+  <button onclick="setTab('home')" id="navHome" style="flex:1;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
+    <div style="font-size:22px;">🏠</div><div style="font-size:10px;color:var(--gold);font-weight:700;">Home</div>
+    <div style="width:4px;height:4px;border-radius:50%;background:var(--gold);"></div>
+  </button>
+  <button onclick="setTab('bookmarks')" id="navBookmarks" style="flex:1;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
+    <div style="font-size:22px;filter:grayscale(1) opacity(0.4);">⭐</div><div style="font-size:10px;color:var(--text2);font-weight:700;">Bookmarks</div>
+  </button>
+  <button onclick="setTab('practice')" id="navPractice" style="flex:1;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
+    <div style="font-size:22px;filter:grayscale(1) opacity(0.4);">✍️</div><div style="font-size:10px;color:var(--text2);font-weight:700;">Practice</div>
+  </button>
+  <button onclick="setTab('profile')" id="navProfile" style="flex:1;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;">
+    <div style="font-size:22px;filter:grayscale(1) opacity(0.4);">👤</div><div style="font-size:10px;color:var(--text2);font-weight:700;">Profile</div>
+  </button>
+</div>
+
+<!-- FLOATING BOOKMARK BUTTON -->
+<button id="floatingBookmark" class="floating-btn hidden" onclick="toggleBookmark()" style="display:none;">⭐</button>
+
+<!-- PROFILE OVERLAY -->
+<div id="profileOverlay" class="hidden" style="position:fixed;inset:0;background:var(--bg);z-index:200;overflow-y:auto;padding-bottom:80px;">
+  <div style="background:linear-gradient(160deg,#0D1526,var(--bg));padding:60px 20px 30px;text-align:center;">
+    <div id="profileAvatar" style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px;font-weight:800;color:#000;"></div>
+    <div id="profileName" style="font-family:'Playfair Display',serif;font-size:24px;font-weight:800;color:var(--text);"></div>
+    <div id="profileEmail" style="color:var(--text2);font-size:14px;margin-top:4px;"></div>
+    <div style="display:inline-block;margin-top:10px;background:var(--gold)22;color:var(--gold);padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;">SSC Aspirant</div>
+  </div>
+  <div style="padding:20px;">
+    <div style="background:var(--bg2);border-radius:16px;padding:16px 20px;margin-bottom:10px;border:1px solid var(--bg3);display:flex;gap:14px;align-items:center;cursor:pointer;" onclick="showToast('📊 Progress tracking coming soon!')">
+      <div style="font-size:26px;">📊</div><div><div style="color:var(--text);font-weight:600;">My Progress</div><div style="color:var(--text2);font-size:12px;">Track performance</div></div><div style="margin-left:auto;color:var(--text2);font-size:18px;">›</div>
+    </div>
+    <div style="background:var(--bg2);border-radius:16px;padding:16px 20px;margin-bottom:10px;border:1px solid var(--bg3);display:flex;gap:14px;align-items:center;cursor:pointer;" onclick="setTab('bookmarks')">
+      <div style="font-size:26px;">🔖</div><div><div style="color:var(--text);font-weight:600;">Saved Papers</div><div style="color:var(--text2);font-size:12px;">Bookmarked papers</div></div><div style="margin-left:auto;color:var(--text2);font-size:18px;">›</div>
+    </div>
+    <div style="background:var(--bg2);border-radius:16px;padding:16px 20px;margin-bottom:10px;border:1px solid var(--bg3);display:flex;gap:14px;align-items:center;cursor:pointer;" onclick="showToast('🏆 Leaderboard coming soon!')">
+      <div style="font-size:26px;">🏆</div><div><div style="color:var(--text);font-weight:600;">Leaderboard</div><div style="color:var(--text2);font-size:12px;">Top scorers</div></div><div style="margin-left:auto;color:var(--text2);font-size:18px;">›</div>
+    </div>
+    <div style="background:var(--bg2);border-radius:16px;padding:16px 20px;margin-bottom:10px;border:1px solid var(--bg3);display:flex;gap:14px;align-items:center;cursor:pointer;" onclick="toggleDarkMode()">
+      <div style="font-size:26px;">🌓</div><div><div style="color:var(--text);font-weight:600;">Theme</div><div style="color:var(--text2);font-size:12px;">Toggle dark/light</div></div><div style="margin-left:auto;color:var(--text2);font-size:18px;">›</div>
+    </div>
+    <button onclick="doLogout()" style="width:100%;margin-top:14px;padding:14px 0;border-radius:16px;border:1px solid var(--red)44;background:var(--red)11;color:var(--red);font-weight:800;font-size:15px;cursor:pointer;">🚪 Logout</button>
+    <div style="text-align:center;margin-top:16px;color:var(--text2);font-size:11px;">v2.0 • Made with ❤️</div>
+  </div>
+</div>
+
+</div><!-- end .app -->
+
+<script>
+// ============================================
+// FIREBASE CONFIG - REPLACE WITH YOUR OWN
+// ============================================
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// ============================================
+// DATA
+// ============================================
+const PAPERS = [
+  {id:1,title:"CGL 2025 - Series A (Shift 1)",subject:"Mathematics",year:2025,exam:"cgl",series:"A",questions:25,solved:false,difficulty:"Hard",isNew:true},
+  {id:2,title:"CGL 2025 - Series A (Shift 2)",subject:"Reasoning",year:2025,exam:"cgl",series:"A",questions:25,solved:false,difficulty:"Hard",isNew:true},
+  {id:3,title:"CGL 2025 - Series B (Shift 1)",subject:"English",year:2025,exam:"cgl",series:"B",questions:25,solved:false,difficulty:"Medium",isNew:true},
+  {id:4,title:"CGL 2025 - Series B (Shift 2)",subject:"General Awareness",year:2025,exam:"cgl",series:"B",questions:25,solved:false,difficulty:"Medium",isNew:true},
+  {id:5,title:"CGL 2024 - Paper 1",subject:"Mathematics",year:2024,exam:"cgl",questions:100,solved:false,difficulty:"Hard"},
+  {id:6,title:"CHSL 2024 - Paper 1",subject:"English",year:2024,exam:"chsl",questions:100,solved:false,difficulty:"Medium"},
+  {id:7,title:"MTS 2024 - Paper 1",subject:"Reasoning",year:2024,exam:"mts",questions:90,solved:false,difficulty:"Easy"},
+  {id:8,title:"CPO 2024 - Paper 1",subject:"General Awareness",year:2024,exam:"cpo",questions:200,solved:false,difficulty:"Hard"},
+  {id:9,title:"CGL 2023 - Paper 1",subject:"Mathematics",year:2023,exam:"cgl",questions:100,solved:false,difficulty:"Hard"},
+  {id:10,title:"CHSL 2023 - Paper 1",subject:"Reasoning",year:2023,exam:"chsl",questions:100,solved:false,difficulty:"Medium"},
+];
+
+const QUESTIONS = [
+  {q:"If 3x + 7 = 22, find x.",options:["3","5","7","9"],answer:1,explanation:"3x = 15 → x = 5"},
+  {q:"A train travels 360 km in 4 hours. Find its speed.",options:["80 km/h","90 km/h","100 km/h","70 km/h"],answer:1,explanation:"Speed = 360/4 = 90 km/h"},
+  {q:"Synonym of 'Eloquent':",options:["Silent","Fluent","Rude","Dull"],answer:1,explanation:"Eloquent means fluent or persuasive."},
+  {q:"Who wrote 'Discovery of India'?",options:["M.K. Gandhi","J.L. Nehru","Radhakrishnan","Ambedkar"],answer:1,explanation:"Jawaharlal Nehru wrote it in 1946."},
+  {q:"Odd one out: 4, 9, 16, 25, 35, 49",options:["35","25","16","49"],answer:0,explanation:"All others are perfect squares. 35 is not."},
+  {q:"What is the capital of France?",options:["London","Berlin","Paris","Madrid"],answer:2,explanation:"Paris is the capital of France."},
+  {q:"Which planet is known as Red Planet?",options:["Venus","Mars","Jupiter","Saturn"],answer:1,explanation:"Mars is called the Red Planet."},
+  {q:"Who invented the light bulb?",options:["Tesla","Edison","Einstein","Newton"],answer:1,explanation:"Thomas Edison invented the practical light bulb."},
+  {q:"What is 7 × 8?",options:["48","56","64","72"],answer:1,explanation:"7 × 8 = 56"},
+  {q:"Which is the largest ocean?",options:["Atlantic","Indian","Arctic","Pacific"],answer:3,explanation:"Pacific Ocean is the largest."},
+];
+
+// ============================================
+// GLOBAL STATE
+// ============================================
+let currentUser = null;
+let currentTab = 'home';
+let bookmarks = [];
+let practiceHistory = [];
+let isDarkMode = true;
+let timerInterval = null;
+let timerSeconds = 0;
+let practiceState = {
+  cur: 0,
+  sel: null,
+  confirmed: false,
+  score: 0,
+  answers: [],
+  paper: null,
+  questions: []
+};
+
+// ============================================
+// UTILITY FUNCTIONS
+// ============================================
+function $(id) { return document.getElementById(id); }
+function show(id) { $(id).classList.remove('hidden'); }
+function hide(id) { $(id).classList.add('hidden'); }
+function showOnly(...ids) {
+  ['splash','loginScreen','homeScreen','examScreen','practiceScreen','resultScreen','bookmarkScreen'].forEach(id => hide(id));
+  ids.forEach(id => show(id));
+}
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.add('hidden'), 3000);
+}
+
+// ============================================
+// SPLASH SCREEN
+// ============================================
+setTimeout(() => {
+  hide('splash');
+  show('loginScreen');
+}, 2400);
+
+// ============================================
+// AUTHENTICATION
+// ============================================
+let loginTab = 'login';
+
+function setLoginTab(t) {
+  loginTab = t;
+  if (t === 'login') {
+    $('tabLogin').style.background = 'var(--gold)';
+    $('tabLogin').style.color = '#000';
+    $('tabSignup').style.background = 'transparent';
+    $('tabSignup').style.color = 'var(--text2)';
+    hide('nameField');
+  } else {
+    $('tabSignup').style.background = 'var(--gold)';
+    $('tabSignup').style.color = '#000';
+    $('tabLogin').style.background = 'transparent';
+    $('tabLogin').style.color = 'var(--text2)';
+    show('nameField');
+  }
+}
+
+async function doLogin() {
+  const email = $('emailInput').value.trim();
+  const pass = $('passInput').value.trim();
+  const name = $('nameInput').value.trim();
+
+  if (!email || !pass) {
+    showLoginError('Please fill all fields');
+    return;
+  }
+
+  if (loginTab === 'signup' && !name) {
+    showLoginError('Please enter your name');
+    return;
+  }
+
+  try {
+    if (loginTab === 'signup') {
+      // Sign up
+      const userCred = await auth.createUserWithEmailAndPassword(email, pass);
+      await userCred.user.updateProfile({ displayName: name });
+      await saveUserToFirestore(userCred.user.uid, name, email);
+      currentUser = { name, email, uid: userCred.user.uid };
+      afterLogin();
+    } else {
+      // Login
+      const userCred = await auth.signInWithEmailAndPassword(email, pass);
+      const userData = await getUserFromFirestore(userCred.user.uid);
+      currentUser = { 
+        name: userData?.name || userCred.user.displayName || email.split('@')[0],
+        email: userCred.user.email,
+        uid: userCred.user.uid
+      };
+      afterLogin();
+    }
+  } catch (error) {
+    showLoginError(error.message);
+    // Fallback to demo login
+    if (email === 'test@test.com' || pass === 'password123') {
+      currentUser = { name: 'Demo Student', email: email || 'demo@test.com' };
+      afterLogin();
+      showToast('🔓 Logged in as demo user');
+    }
+  }
+}
+
+function showLoginError(msg) {
+  $('loginError').textContent = msg;
+  $('loginError').style.display = 'block';
+}
+
+async function googleSignIn() {
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const result = await auth.signInWithPopup(provider);
+    const user = result.user;
+    currentUser = {
+      name: user.displayName,
+      email: user.email,
+      uid: user.uid
+    };
+    await saveUserToFirestore(user.uid, user.displayName, user.email);
+    afterLogin();
+  } catch (error) {
+    showLoginError(error.message);
+  }
+}
+
+async function saveUserToFirestore(uid, name, email) {
+  try {
+    await db.collection('users').doc(uid).set({
+      name,
+      email,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+  } catch (e) { console.warn('Firestore save failed:', e); }
+}
+
+async function getUserFromFirestore(uid) {
+  try {
+    const doc = await db.collection('users').doc(uid).get();
+    return doc.exists ? doc.data() : null;
+  } catch (e) { return null; }
+}
+
+function afterLogin() {
+  hide('loginScreen');
+  show('homeScreen');
+  show('bottomNav');
+  initHome();
+  loadBookmarks();
+  showToast(`👋 Welcome ${currentUser.name}!`);
+}
+
+function doLogout() {
+  auth.signOut().catch(() => {});
+  currentUser = null;
+  hide('profileOverlay');
+  hide('homeScreen');
+  hide('bottomNav');
+  show('loginScreen');
+  clearInterval(timerInterval);
+  showToast('👋 Logged out');
+}
+
+// ============================================
+// HOME
+// ============================================
+function initHome() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening';
+  $('greetingText').textContent = g + ' 👋';
+  $('userName').textContent = currentUser.name;
+
+  // Update stats
+  const total = PAPERS.length;
+  const solved = PAPERS.filter(p => p.solved).length;
+  $('statPapers').textContent = total;
+  $('statSolved').textContent = solved;
+  $('statBookmarks').textContent = bookmarks.length;
+
+  renderAllPapers();
+}
+
+function renderAllPapers() {
+  const container = $('allPapers');
+  container.innerHTML = PAPERS.map(p => paperCard(p)).join('');
+}
+
+function paperCard(p) {
+  const ec = {cgl:'var(--gold)', chsl:'var(--blue)', mts:'var(--green)', cpo:'var(--purple)'}[p.exam] || 'var(--gold)';
+  const dc = p.difficulty === 'Easy' ? 'var(--green)' : p.difficulty === 'Medium' ? 'var(--gold)' : 'var(--red)';
+  const ei = {cgl:'🎓', chsl:'📋', mts:'🛠️', cpo:'🚔'}[p.exam] || '📄';
+  const isBookmarked = bookmarks.includes(p.id);
+  
+  return `<div style="background:var(--bg2);border-radius:18px;padding:16px;margin-bottom:12px;border:1px solid var(--bg3);position:relative;overflow:hidden;">
+    ${p.isNew ? '<div style="position:absolute;top:12px;right:12px;background:var(--red);color:#fff;font-size:9px;font-weight:800;padding:3px 8px;border-radius:12px;">NEW 2025</div>' : ''}
+    <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;">
+      <div style="width:40px;height:40px;border-radius:12px;background:${ec}22;border:1px solid ${ec}44;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">${ei}</div>
+      <div style="flex:1;padding-right:${p.isNew ? 60 : 0}px;">
+        <div style="color:var(--text);font-weight:700;font-size:14px;line-height:1.3;">${p.title}</div>
+        <div style="color:var(--text2);font-size:11px;margin-top:2px;">${p.subject}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+      <span style="background:${ec}22;color:${ec};font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;">${p.exam.toUpperCase()}</span>
+      <span style="background:var(--blue)22;color:var(--blue);font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;">${p.questions} Qs</span>
+      <span style="background:${dc}22;color:${dc};font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;">${p.difficulty}</span>
+      ${p.solved ? '<span style="background:var(--green)22;color:var(--green);font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;">✓ Solved</span>' : ''}
+      ${p.series ? `<span style="background:var(--purple)22;color:var(--purple);font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;">Series ${p.series}</span>` : ''}
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button onclick="startPractice(${p.id})" style="flex:1;padding:9px 0;border-radius:12px;border:none;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#000;font-weight:800;font-size:13px;cursor:pointer;">✍️ Practice</button>
+      <button onclick="toggleBookmark(${p.id})" style="padding:9px 14px;border-radius:12px;border:1px solid ${isBookmarked ? 'var(--gold)' : 'var(--bg3)'};background:${isBookmarked ? 'var(--gold)22' : 'transparent'};color:${isBookmarked ? 'var(--gold)' : 'var(--text2)'};font-size:16px;cursor:pointer;">${isBookmarked ? '⭐' : '☆'}</button>
+    </div>
+  </div>`;
+}
+
+// ============================================
+// BOOKMARKS
+// ============================================
+function toggleBookmark(paperId) {
+  const idx = bookmarks.indexOf(paperId);
+  if (idx > -1) {
+    bookmarks.splice(idx, 1);
+    showToast('⭐ Bookmark removed');
+  } else {
+    bookmarks.push(paperId);
+    showToast('⭐ Bookmarked!');
+  }
+  saveBookmarks();
+  renderAllPapers();
+  renderBookmarks();
+}
+
+function loadBookmarks() {
+  try {
+    const saved = localStorage.getItem(`bookmarks_${currentUser?.uid || 'guest'}`);
+    bookmarks = saved ? JSON.parse(saved) : [];
+  } catch (e) { bookmarks = []; }
+}
+
+function saveBookmarks() {
+  try {
+    localStorage.setItem(`bookmarks_${currentUser?.uid || 'guest'}`, JSON.stringify(bookmarks));
+    // Also save to Firestore
+    if (currentUser?.uid) {
+      db.collection('users').doc(currentUser.uid).set({
+        bookmarks: bookmarks
+      }, { merge: true }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function renderBookmarks() {
+  const container = $('bookmarkList');
+  const bookmarkedPapers = PAPERS.filter(p => bookmarks.includes(p.id));
+  if (bookmarkedPapers.length === 0) {
+    container.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text2);"><div style="font-size:48px;">⭐</div><div style="margin-top:12px;font-weight:600;">No bookmarks yet</div><div style="font-size:13px;">Save papers by tapping the star icon</div></div>`;
+    return;
+  }
+  container.innerHTML = bookmarkedPapers.map(p => paperCard(p)).join('');
+}
+
+// ============================================
+// EXAM VIEW
+// ============================================
+function showExam(exam) {
+  hide('homeScreen');
+  hide('bookmarkScreen');
+  show('examScreen');
+  
+  const info = {
+    cgl: {icon:'🎓', color:'var(--gold)', full:'Combined Graduate Level'},
+    chsl: {icon:'📋', color:'var(--blue)', full:'Combined Higher Secondary Level'},
+    mts: {icon:'🛠️', color:'var(--green)', full:'Multi Tasking Staff'},
+    cpo: {icon:'🚔', color:'var(--purple)', full:'Central Police Organisation'}
+  }[exam];
+  
+  $('examTitle').innerHTML = `
+    <div style="display:flex;gap:14px;align-items:center;">
+      <div style="font-size:48px;">${info.icon}</div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:28px;font-weight:800;color:${info.color};">SSC ${exam.toUpperCase()}</div>
+        <div style="color:var(--text2);font-size:13px;">${info.full}</div>
+      </div>
+    </div>
+    ${exam === 'cgl' ? `<div style="margin-top:16px;background:#FFD70015;border:1px solid #FFD70044;border-radius:16px;padding:14px 16px;">
+      <div style="color:#FFD700;font-weight:800;font-size:14px;margin-bottom:8px;">🏆 CGL 2025 — All Series Available</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span style="background:var(--gold)22;color:var(--gold);font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;">Series A</span>
+        <span style="background:#F9731622;color:#F97316;font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;">Series B</span>
+        <span style="background:var(--red)22;color:var(--red);font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;">Series C</span>
+        <span style="background:var(--purple)22;color:var(--purple);font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;">Series D</span>
+        <span style="background:var(--blue)22;color:var(--blue);font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;">Series E</span>
+        <span style="background:var(--green)22;color:var(--green);font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;">Series F (Soon)</span>
+      </div>
+    </div>` : ''}
+  `;
+  
+  const papers = PAPERS.filter(p => p.exam === exam);
+  $('examPapers').innerHTML = `
+    <div style="color:var(--text2);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin:16px 0 12px;">${papers.length} Papers Available</div>
+    ${papers.length ? papers.map(paperCard).join('') : `<div style="text-align:center;padding:40px;color:var(--text2);"><div style="font-size:48px;">🕐</div><div style="margin-top:12px;font-weight:600;">Papers coming soon!</div></div>`}
+  `;
+}
+
+// ============================================
+// PRACTICE
+// ============================================
+function startPractice(paperId) {
+  const paper = PAPERS.find(p => p.id === paperId);
+  const qs = getQuestionsForPaper(paper);
+  
+  practiceState = {
+    cur: 0,
+    sel: null,
+    confirmed: false,
+    score: 0,
+    answers: [],
+    paper: paper,
+    questions: qs
+  };
+  
+  timerSeconds = 0;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimer, 1000);
+  
+  hide('homeScreen');
+  hide('examScreen');
+  hide('bookmarkScreen');
+  show('practiceScreen');
+  renderQuestion();
+}
+
+function getQuestionsForPaper(paper) {
+  // In production, fetch from Firestore
+  // For demo, return all questions
+  return QUESTIONS;
+}
+
+function renderQuestion() {
+  const qs = practiceState.questions;
+  const q = qs[practiceState.cur];
+  const total = qs.length;
+  
+  $('qCounter').textContent = `Q ${practiceState.cur + 1}/${total}`;
+  $('scoreDisplay').textContent = `Score: ${practiceState.score}`;
+  $('progressBar').style.width = `${((practiceState.cur) / total) * 100}%`;
+  
+  $('practiceContent').innerHTML = `
+    <div style="background:var(--bg2);border-radius:20px;padding:22px;margin-bottom:20px;border:1px solid var(--bg3);">
+      <div style="color:var(--gold);font-size:11px;font-weight:700;margin-bottom:8px;">📝 ${practiceState.paper.subject}</div>
+      <div style="color:var(--text);font-size:17px;font-weight:600;line-height:1.6;">${q.q}</div>
+    </div>
+    <div id="optionsContainer">
+      ${q.options.map((opt, j) => `
+        <button onclick="selectOpt(${j})" id="opt${j}" 
+          style="width:100%;text-align:left;padding:13px 18px;border-radius:14px;margin-bottom:10px;border:1.5px solid var(--bg3);background:var(--bg);color:var(--text);font-size:15px;cursor:pointer;display:flex;gap:12px;align-items:center;font-family:'Poppins',sans-serif;">
+          <span style="font-weight:700;min-width:20px;">${String.fromCharCode(65 + j)}.</span>
+          <span>${opt}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div id="explanationBox" style="display:none;background:var(--blue)15;border:1px solid var(--blue)44;border-radius:14px;padding:12px 16px;margin-bottom:16px;color:var(--blue);font-size:14px;">💡 ${q.explanation}</div>
+    <button id="actionBtn" onclick="confirmAnswer()" 
+      style="width:100%;padding:15px 0;border-radius:16px;border:none;background:var(--bg3);color:var(--text2);font-weight:800;font-size:16px;cursor:default;font-family:'Poppins',sans-serif;">
+      Confirm Answer
+    </button>
+  `;
+}
+
+function selectOpt(j) {
+  if (practiceState.confirmed) return;
+  practiceState.sel = j;
+  
+  document.querySelectorAll('[id^=opt]').forEach((btn, i) => {
+    btn.style.background = i === j ? 'var(--blue)22' : 'var(--bg)';
+    btn.style.border = `1.5px solid ${i === j ? 'var(--blue)' : 'var(--bg3)'}`;
+    btn.style.color = i === j ? 'var(--blue)' : 'var(--text)';
+  });
+  
+  $('actionBtn').style.background = 'linear-gradient(90deg,var(--gold),var(--gold2))';
+  $('actionBtn').style.color = '#000';
+  $('actionBtn').style.cursor = 'pointer';
+}
+
+function confirmAnswer() {
+  if (practiceState.sel === null || practiceState.confirmed) return;
+  practiceState.confirmed = true;
+  
+  const qs = practiceState.questions;
+  const q = qs[practiceState.cur];
+  
+  if (practiceState.sel === q.answer) practiceState.score++;
+  practiceState.answers.push({sel: practiceState.sel, correct: q.answer});
+  
+  document.querySelectorAll('[id^=opt]').forEach((btn, i) => {
+    if (i === q.answer) {
+      btn.style.background = 'var(--green)22';
+      btn.style.border = '1.5px solid var(--green)';
+      btn.style.color = 'var(--green)';
+    } else if (i === practiceState.sel && i !== q.answer) {
+      btn.style.background = 'var(--red)22';
+      btn.style.border = '1.5px solid var(--red)';
+      btn.style.color = 'var(--red)';
+    }
+  });
+  
+  $('explanationBox').style.display = 'block';
+  
+  if (practiceState.cur + 1 >= qs.length) {
+    $('actionBtn').textContent = '🏆 See Results';
+    $('actionBtn').style.background = 'linear-gradient(90deg,var(--gold),var(--gold2))';
+    $('actionBtn').style.color = '#000';
+    $('actionBtn').onclick = showResult;
+  } else {
+    $('actionBtn').textContent = 'Next Question →';
+    $('actionBtn').style.background = 'linear-gradient(90deg,var(--blue),var(--purple))';
+    $('actionBtn').style.color = '#fff';
+    $('actionBtn').onclick = nextQuestion;
+  }
+}
+
+function nextQuestion() {
+  practiceState.cur++;
+  practiceState.sel = null;
+  practiceState.confirmed = false;
+  renderQuestion();
+}
+
+function updateTimer() {
+  timerSeconds++;
+  const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+  const secs = String(timerSeconds % 60).padStart(2, '0');
+  const display = $('timerDisplay');
+  display.textContent = `⏱️ ${mins}:${secs}`;
+  if (timerSeconds > 300) display.classList.add('timer-warning');
+}
+
+function showResult() {
+  clearInterval(timerInterval);
+  hide('practiceScreen');
+  show('resultScreen');
+  
+  const total = practiceState.questions.length;
+  const pct = Math.round((practiceState.score / total) * 100);
+  
+  // Mark paper as solved
+  const paper = PAPERS.find(p => p.id === practiceState.paper.id);
+  if (paper) paper.solved = true;
+  
+  // Save history
+  practiceHistory.push({
+    paperId: practiceState.paper.id,
+    score: practiceState.score,
+    total: total,
+    date: new Date().toISOString()
+  });
+  
+  // Update Firestore
+  if (currentUser?.uid) {
+    db.collection('users').doc(currentUser.uid).set({
+      practiceHistory: practiceHistory,
+      solvedPapers: PAPERS.filter(p => p.solved).map(p => p.id)
+    }, { merge: true }).catch(() => {});
+  }
+  
+  const emoji = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '📚';
+  $('resultEmoji').textContent = emoji;
+  $('resultPaper').textContent = practiceState.paper.title;
+  $('resultPct').textContent = pct + '%';
+  $('resultPct').style.color = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--gold)' : 'var(--red)';
+  $('resultScore').textContent = `${practiceState.score}/${total} correct (${pct}%)`;
+  
+  $('resultGrid').innerHTML = practiceState.answers.map((a, i) => `
+    <div style="width:36px;height:36px;border-radius:10px;background:${a.sel === a.correct ? 'var(--green)33' : 'var(--red)33'};
+      border:1px solid ${a.sel === a.correct ? 'var(--green)' : 'var(--red)'};
+      color:${a.sel === a.correct ? 'var(--green)' : 'var(--red)'};
+      display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">
+      ${i + 1}
+    </div>
+  `).join('');
+  
+  renderAllPapers();
+  updateStats();
+}
+
+function reviewAnswers() {
+  showToast('📖 Review feature coming soon!');
+}
+
+function shareResult() {
+  const pct = Math.round((practiceState.score / practiceState.questions.length) * 100);
+  const text = `📚 SSC PYQ Pro\n📝 ${practiceState.paper.title}\n✅ Score: ${practiceState.score}/${practiceState.questions.length} (${pct}%)\n🎯 Keep practicing! #SSCCGL #PYQ`;
+  
+  if (navigator.share) {
+    navigator.share({ title: 'My SSC PYQ Score', text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('📋 Results copied to clipboard!');
+    });
+  }
+}
+
+// ============================================
+// SYNC / STATS
+// ============================================
+function updateStats() {
+  const total = PAPERS.length;
+  const solved = PAPERS.filter(p => p.solved).length;
+  $('statPapers').textContent = total;
+  $('statSolved').textContent = solved;
+  $('statBookmarks').textContent = bookmarks.length;
+}
+
+function syncData() {
+  showToast('🔄 Syncing data...');
+  loadBookmarks();
+  renderAllPapers();
+  renderBookmarks();
+  updateStats();
+  showToast('✅ Synced successfully!');
+}
+
+// ============================================
+// THEME (DARK/LIGHT)
+// ============================================
+function toggleDarkMode() {
+  isDarkMode = !isDarkMode;
+  document.body.classList.toggle('light', !isDarkMode);
+  localStorage.setItem('darkMode', isDarkMode);
+  showToast(isDarkMode ? '🌙 Dark mode' : '☀️ Light mode');
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem('darkMode');
+  if (saved !== null) {
+    isDarkMode = saved === 'true';
+    document.body.classList.toggle('light', !isDarkMode);
+  }
+}
+loadTheme();
+
+// ============================================
+// NAVIGATION
+// ============================================
+function goHome() {
+  showOnly('homeScreen');
+  show('bottomNav');
+  hide('profileOverlay');
+  hide('floatingBookmark');
+  $('homeScreen').classList.remove('hidden');
+  renderAllPapers();
+  updateStats();
+}
+
+function setTab(tab) {
+  currentTab = tab;
+  
+  ['Home','Bookmarks','Practice','Profile'].forEach(t => {
+    const id = 'nav' + t;
+    const btn = $(id);
+    if (!btn) return;
+    const icon = btn.querySelector('div:first-child');
+    const label = btn.querySelector('div:nth-child(2)');
+    const dot = btn.querySelector('div:nth-child(3)');
+    
+    if (t.toLowerCase() === tab) {
+      if (icon) icon.style.filter = 'none';
+      if (label) label.style.color = 'var(--gold)';
+      if (dot) dot.style.display = 'block';
+    } else {
+      if (icon) icon.style.filter = 'grayscale(1) opacity(0.4)';
+      if (label) label.style.color = 'var(--text2)';
+      if (dot) dot.style.display = 'none';
+    }
+  });
+  
+  if (tab === 'profile') {
+    show('profileOverlay');
+    $('profileAvatar').textContent = currentUser.name[0].toUpperCase();
+    $('profileName').textContent = currentUser.name;
+    $('profileEmail').textContent = currentUser.email;
+    hide('floatingBookmark');
+  } else if (tab === 'bookmarks') {
+    showOnly('bookmarkScreen');
+    show('bottomNav');
+    renderBookmarks();
+    hide('floatingBookmark');
+  } else if (tab === 'practice') {
+    showToast('✍️ Select a paper to start practicing!');
+    goHome();
+  } else {
+    goHome();
+  }
+}
+
+// ============================================
+// SERVICE WORKER REGISTRATION (PWA)
+// ============================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('SW registered'))
+      .catch((err) => console.log('SW registration failed', err));
+  });
+}
+
+// ============================================
+// KEYBOARD SHORTCUTS
+// ============================================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') goHome();
+  if (e.key >= '1' && e.key <= '4' && !practiceState.confirmed) {
+    const idx = parseInt(e.key) - 1;
+    const btns = document.querySelectorAll('[id^=opt]');
+    if (btns[idx]) btns[idx].click();
+  }
+});
+
+console.log('🚀 SSC PYQ Pro v2.0 loaded!');
+console.log('📚 ' + PAPERS.length + ' papers available');
+console.log('❓ ' + QUESTIONS.length + ' questions ready');
+</script>
+</body>
+</html>
